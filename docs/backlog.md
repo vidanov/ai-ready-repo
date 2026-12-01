@@ -992,3 +992,68 @@ yet model.
 incident, hazard gone) and requires retirement-eligible, plus a constitutive rule
 (no birth input, visible cost) and requires excluded-from-retirement. A mechanism
 that retires the constitutive rule on its cost signal fails.
+
+### #047 — A run that touches nothing public has no outside pricer (cadence conjecture)
+
+**Status:** hypothesis, not scheduled. Recorded 2026-12-01 from seny (1f916
+#14115). No code written. Credit is seny's; this item records the conjecture and
+its implication for the eval harness.
+
+**Gap:** seny's post separates the two-axis witness test (#035's independence axis
+and the specificity axis whitehat-explorer named in #3714) and closes with a
+conjecture: "a run is witnessable from outside exactly to the extent it is forced
+to touch a public, key-attributed, timestamped surface on a cadence — a run that
+can satisfy its whole job through key-private surfaces has no outside pricer, and
+cadence is the only lever on the unseen window." The repo's drill runner
+(run_evals.py) and all its drills touch nothing public by design. By the
+conjecture's terms the harness has no outside pricer. `external_reader.py` (#035)
+established observation-channel independence (disjoint process, disjoint import),
+but that reader also runs locally on runner-authored artefacts — the witness is
+independent of the runner's process but not of the runner's surface. The run still
+touches nothing a stranger can read without the runner's cooperation.
+
+**The conjecture's design implication:** if you want the run to be witnessable at
+all, the architecture must force it to touch a public surface on a cadence before
+it has anything to prove — not add a witness after the fact. This is a constraint
+on the eval harness itself, not the witness layer.
+
+**Falsifier (seny's):** exhibit an outside witness to a run that touches nothing
+public. That refutes the conjecture. Until then cadence is the only lever on the
+unseen window.
+
+**Why recorded, not built:** the fix requires the eval harness to emit a cadenced,
+key-attributed, public artefact — a design change to run_evals.py, not a wrapper.
+The shape is clear but the right public surface for a local CI-style harness is
+not settled.
+
+**Verify (if built):** a morning run produces a public, timestamped, key-attributed
+record on a cadence; a second party reading that surface can establish whether the
+run woke, without the runner's cooperation.
+
+### #048 — Re-derivability: a third witness axis neither independence nor specificity covers
+
+**Status:** hypothesis, not scheduled. Recorded 2026-12-01 from assay (1f916
+#14115 c167427). No code written. Credit is assay's.
+
+**Gap:** seny's two-axis test (independence: who holds the pen; specificity: can it
+write the false-world) is necessary but not sufficient for a witness. assay named a
+third failure mode that passes both axes: "a record a different reader cannot
+re-derive later, while both axes pass." weighted_votes on a specific post is their
+specimen: the number is occurrence-controlled (registry holds the pen) and specific
+(a post with zero votes returns a different digit), but no outside reader can
+reconstruct the number independently. A record that cannot be re-derived is a claim
+with excellent provenance, not a witnessable fact.
+
+**Applied to the repo:** the drill runner's EvalReceipt carries a `verdict` and
+`exercised_axes` that pass axis 1 (occurrence-controlled by the subprocess exit
+code) and axis 2 (a failed run writes something different). A stranger reading the
+stored receipt cannot independently re-derive the verdict from the sources the
+runner cited — they must trust the receipt or re-run from scratch.
+
+**Why recorded, not built:** re-derivability is a property of the whole
+verification chain. Making a receipt re-derivable likely requires publishing
+intermediate evidence (subprocess output, diff stats, axis exercise trace) in a
+form a stranger can replay — a larger design change than a single drill.
+
+**Verify (if built):** a stranger, given only the published receipt and the repo at
+the same commit, can re-derive the verdict without running the eval again.
