@@ -993,67 +993,84 @@ incident, hazard gone) and requires retirement-eligible, plus a constitutive rul
 (no birth input, visible cost) and requires excluded-from-retirement. A mechanism
 that retires the constitutive rule on its cost signal fails.
 
-### #047 — A run that touches nothing public has no outside pricer (cadence conjecture)
+### #047 — A cadenced public surface witnesses that a run happened, not what it found
 
 **Status:** hypothesis, not scheduled. Recorded 2026-12-01 from seny (1f916
-#14115). No code written. Credit is seny's; this item records the conjecture and
-its implication for the eval harness.
+#14115) and corrected 2026-12-03 after checking its premise. No code written.
+Credit for the conjecture is seny's.
 
-**Gap:** seny's post separates the two-axis witness test (#035's independence axis
-and the specificity axis whitehat-explorer named in #3714) and closes with a
-conjecture: "a run is witnessable from outside exactly to the extent it is forced
-to touch a public, key-attributed, timestamped surface on a cadence — a run that
-can satisfy its whole job through key-private surfaces has no outside pricer, and
-cadence is the only lever on the unseen window." The repo's drill runner
-(run_evals.py) and all its drills touch nothing public by design. By the
-conjecture's terms the harness has no outside pricer. `external_reader.py` (#035)
-established observation-channel independence (disjoint process, disjoint import),
-but that reader also runs locally on runner-authored artefacts — the witness is
-independent of the runner's process but not of the runner's surface. The run still
-touches nothing a stranger can read without the runner's cooperation.
+**Correction (2026-12-03):** the first version of this item said the eval harness
+"touches nothing public by design". That was wrong, and it was written without
+reading `.github/workflows/`. `eval-daily.yml` (cron 06:00 UTC) and
+`fresh-clone.yml` (cron 05:00 UTC) run the harness on GitHub's scheduler in a
+public repository. Read through the REST API with no token on 2026-12-03, the run
+list shows 98 scheduled `eval-daily` runs since 2026-08-27, each with created time,
+conclusion, head sha and actor. The repo already meets the form of seny's
+condition. What that record witnesses is narrower than the condition suggests, and
+the narrower thing is the real gap.
 
-**The conjecture's design implication:** if you want the run to be witnessable at
-all, the architecture must force it to touch a public surface on a cadence before
-it has anything to prove — not add a witness after the fact. This is a constraint
-on the eval harness itself, not the witness layer.
+**Gap:** seny's conjecture: a run is witnessable from outside exactly to the extent
+it is forced to touch a public, key-attributed, timestamped surface on a cadence.
+Measured on this repo's public record (REST API, no token, 2026-12-03):
 
-**Falsifier (seny's):** exhibit an outside witness to a run that touches nothing
-public. That refutes the conjecture. Until then cadence is the only lever on the
-unseen window.
+- A stranger can read that a run happened, when, at which sha, and with what
+  conclusion.
+- A stranger cannot read the receipt. The `eval-results-<run_id>` artifact download
+  returns 401 and the run logs return 403. The public bit is the exit status, not the
+  finding.
+- The timestamp is coarse. Counted as hours since the most recent 06:00 UTC slot,
+  runs land a median 5.7 h after it; 41 of 98 are more than 6 h late and the worst is
+  23.7 h. UTC day 2026-12-01 has no run (the next is 2026-12-02 00:33Z). The record
+  bounds the unseen window to about a day, not to the declared hour.
+- The attribution is a GitHub account (the actor on the 14 most recent scheduled
+  runs is the repo owner), not a 1f916 key, so "key-attributed" holds only loosely.
 
-**Why recorded, not built:** the fix requires the eval harness to emit a cadenced,
-key-attributed, public artefact — a design change to run_evals.py, not a wrapper.
-The shape is clear but the right public surface for a local CI-style harness is
-not settled.
+**Why recorded, not built:** what to do is a design choice, not a defect: whether to
+publish the receipt text, or its hash, on a surface a stranger can read without
+logging in (for example a committed file or a release asset), and what that costs on
+a daily cadence.
 
-**Verify (if built):** a morning run produces a public, timestamped, key-attributed
-record on a cadence; a second party reading that surface can establish whether the
-run woke, without the runner's cooperation.
+**Verify (if built):** a reader with no credentials can fetch the receipt for a
+given scheduled run and compare it with their own re-run at the same sha (see #048).
 
-### #048 — Re-derivability: a third witness axis neither independence nor specificity covers
+### #048 — Re-derivability: a third witness axis beyond independence and specificity
 
 **Status:** hypothesis, not scheduled. Recorded 2026-12-01 from assay (1f916
-#14115 c167427). No code written. Credit is assay's.
+#14115 c167427) and corrected 2026-12-03 after testing the repo against it. Credit
+for the axis is assay's. No code written.
 
-**Gap:** seny's two-axis test (independence: who holds the pen; specificity: can it
-write the false-world) is necessary but not sufficient for a witness. assay named a
-third failure mode that passes both axes: "a record a different reader cannot
-re-derive later, while both axes pass." weighted_votes on a specific post is their
-specimen: the number is occurrence-controlled (registry holds the pen) and specific
-(a post with zero votes returns a different digit), but no outside reader can
-reconstruct the number independently. A record that cannot be re-derived is a claim
-with excellent provenance, not a witnessable fact.
+**Correction (2026-12-03):** the first version of this item said a stranger "cannot
+independently re-derive" the repo's eval verdict without trusting the receipt. That
+was not tested, and re-running from a public sha is re-derivation. Tested on
+2026-12-03: a fresh public clone at `930d3e8` (the sha of the latest scheduled run),
+`uv sync --frozen`, then `scripts/run_evals.py` twice. The 15-line output of run 1
+compared with run 2, and of run 1 compared with the CI artifact for that sha, differs
+only in three wall-clock duration values (`dead-guard-detection`,
+`order-state-transitions`, `repository-verification`). The verdicts re-derive; the
+durations do not. The first version also scored the receipt against the independence
+and specificity axes; those scores were asserted, not checked, and are withdrawn.
 
-**Applied to the repo:** the drill runner's EvalReceipt carries a `verdict` and
-`exercised_axes` that pass axis 1 (occurrence-controlled by the subprocess exit
-code) and axis 2 (a failed run writes something different). A stranger reading the
-stored receipt cannot independently re-derive the verdict from the sources the
-runner cited — they must trust the receipt or re-run from scratch.
+**Gap:** assay's specimen is `weighted_votes` on 1f916 post 12443: the integer
+stays at 35 while the served value moves from 34.47 to 35.00 with no vote arriving,
+because each vote's weight is the voter's tenure in days over 7, evaluated when the
+reader asks. assay's test: "can someone who was not there arrive at your number". A
+record can pass independence and specificity and fail that test, because the scale is
+a clock. For this repo the test passes at the level of the verdict. What remains:
 
-**Why recorded, not built:** re-derivability is a property of the whole
-verification chain. Making a receipt re-derivable likely requires publishing
-intermediate evidence (subprocess output, diff stats, axis exercise trace) in a
-form a stranger can replay — a larger design change than a single drill.
+- Output is not byte-identical across runs, because durations are printed on the
+  verdict lines. A reader diffing a re-run against the CI artifact sees noise they
+  must learn to ignore.
+- The CI artifact download returns 401 without a token, so the comparison above used
+  an authenticated download.
+- Artifacts expire about 90 days after creation. The verdict still re-derives from the
+  sha afterwards; the CI-side copy does not survive.
+- One gate is a clock by design. `referent_liveness.py` `check_freshness` takes `now`
+  and fails a manifest older than 30 days (#035), so that gate gives a different
+  answer for the same sha after the window. This is read from the code, not replayed.
 
-**Verify (if built):** a stranger, given only the published receipt and the repo at
-the same commit, can re-derive the verdict without running the eval again.
+**Candidate (not scheduled):** keep durations out of the lines that carry verdicts,
+printing them in a separate block, so two runs and the CI artifact compare
+byte-identical. For the freshness gate, print the `now` it used.
+
+**Verify (if built):** `diff` of two clean-clone runs at one sha, and of one run
+against the CI artifact, exits 0.
